@@ -1,0 +1,65 @@
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: gamelife-rpg-linux-x86_64.tar.gz
+            bin: gamelife-rpg-tauri
+          - os: windows-latest
+            artifact: gamelife-rpg-windows-x86_64.zip
+            bin: gamelife-rpg-tauri.exe
+          - os: macos-latest
+            artifact: gamelife-rpg-macos-universal.tar.gz
+            bin: gamelife-rpg-tauri
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release
+        run: cargo build --release
+
+      - name: Package Linux / macOS
+        if: matrix.os != 'windows-latest'
+        run: |
+          mkdir -p dist-pkg/gamelife-rpg/icons dist-pkg/gamelife-rpg/linux
+          cp target/release/${{ matrix.bin }} dist-pkg/gamelife-rpg/
+          cp src-tauri/icons/icon.png dist-pkg/gamelife-rpg/icons/
+          cp linux/install-linux.sh dist-pkg/gamelife-rpg/linux/
+          tar -czf ${{ matrix.artifact }} -C dist-pkg gamelife-rpg
+
+      - name: Package Windows
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-pkg/gamelife-rpg/icons
+          Copy-Item target/release/${{ matrix.bin }} dist-pkg/gamelife-rpg/
+          Copy-Item src-tauri/icons/icon.png dist-pkg/gamelife-rpg/icons/
+          Compress-Archive -Path dist-pkg/gamelife-rpg -DestinationPath ${{ matrix.artifact }}
+
+      - name: Upload Release Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.artifact }}

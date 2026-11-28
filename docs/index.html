@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gamelife RPG · RPG do Cotidiano</title>
+<style>
+  :root{--bg:#080611;--surface:#151030;--line:#2c2360;--ink:#f0ebff;--ink2:#b9b0e0;--accent:#ffb020;--accent2:#b06bff}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 20% 20%,#1e1548,var(--bg) 65%);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif;line-height:1.6}
+  .card{max-width:680px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:32px;box-shadow:0 24px 60px -24px rgba(0,0,0,.85)}
+  h1{margin:0 0 8px;font-size:2rem}
+  p{color:var(--ink2);margin:0 0 16px}
+  .links{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+  a.btn{display:inline-block;padding:10px 16px;border-radius:11px;text-decoration:none;font-weight:600;border:1px solid var(--line);color:var(--ink);background:#1b1540}
+  a.btn.primary{background:linear-gradient(100deg,var(--accent),#ff4d9d 60%,var(--accent2));color:#14091d;border:none}
+  ul{color:var(--ink2);padding-left:20px}
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>Gamelife RPG</h1>
+    <p>Aplicativo desktop local em <strong>Rust + Tauri</strong> para organizar sua rotina diária, tarefas, hábitos, missões, foco e revisão semanal em formato de RPG.</p>
+    <ul>
+      <li>Armazenamento 100% local em disco, sem servidores externos.</li>
+      <li>Mapa orbital 3D interativo com 6 áreas da vida.</li>
+      <li>Integração opcional com o Google Agenda para lembretes de tarefas com horário.</li>
+    </ul>
+    <div class="links">
+      <a class="btn primary" href="https://github.com/Biwb21/gamelife-rpg">Código-fonte no GitHub</a>
+      <a class="btn" href="privacy.html">Política de Privacidade</a>
+    </div>
+  </main>
+</body>
+</html>
