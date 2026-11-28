@@ -1,0 +1,33 @@
+pkgname=gamelife-rpg
+pkgver=0.3.0
+pkgrel=1
+pkgdesc="Gamelife RPG — Painel-mestre da vida em campanha em Rust + Tauri"
+arch=('x86_64')
+url="https://github.com/Biwb21/gamelife-rpg"
+license=('GPL-3.0-or-later')
+depends=('webkit2gtk-4.1' 'gtk3')
+makedepends=('rust' 'cargo')
+options=('!debug')
+
+build() {
+  cd "$startdir/.."
+  cargo build --release
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 "target/release/gamelife-rpg-tauri" "$pkgdir/usr/bin/gamelife-rpg"
+  install -Dm644 "src-tauri/icons/icon.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/gamelife-rpg.png"
+  install -dm755 "$pkgdir/usr/share/applications"
+  cat > "$pkgdir/usr/share/applications/gamelife-rpg.desktop" << 'EOF'
+[Desktop Entry]
+Name=Gamelife RPG
+Comment=Painel-mestre da vida em campanha em Rust + Tauri
+Exec=/usr/bin/gamelife-rpg
+Icon=/usr/share/icons/hicolor/256x256/apps/gamelife-rpg.png
+Terminal=false
+Type=Application
+Categories=Utility;Office;
+StartupWMClass=gamelife-rpg-tauri
+EOF
+}

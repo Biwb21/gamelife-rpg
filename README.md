@@ -1,41 +1,58 @@
 # Gamelife RPG (Rust + Tauri v2)
 
-Versão **Rust + Tauri v2** (`v0.3.0`) do **Gamelife RPG**: interface com barra lateral fixa, 10 abas separadas, tela de boas-vindas com importação/recorte circular de imagem de avatar, salvamento automático direto em disco pelo backend Rust e **integração nativa com o Google Agenda** para lembretes de tarefas no celular.
+Aplicativo desktop local em **Rust + Tauri v2** (`v0.3.0`) para transformar sua rotina em campanha: barra lateral fixa, 10 abas separadas, tela de boas-vindas com avatar customizável (importação e recorte circular de foto), mapa orbital 3D interativo, linha do tempo diária, tarefas em linguagem natural, hábitos, missões, foco, revisão semanal, salvamento local em disco e **integração nativa com o Google Agenda**.
 
-## Pré-requisitos no CachyOS / Arch Linux
+## Download e Instalação (Releases prontos)
+
+Baixe o instalador correspondente na aba **[Releases](https://github.com/Biwb21/gamelife-rpg/releases)**:
+
+### Arch Linux / CachyOS / Manjaro / EndeavourOS (`.pkg.tar.zst`)
+Baixe o arquivo `gamelife-rpg-*.pkg.tar.zst` e instale com o `pacman` (ele já instala o `webkit2gtk-4.1` e adiciona o ícone ao menu):
 
 ```bash
-sudo pacman -S webkit2gtk-4.1
+sudo pacman -U gamelife-rpg-*.pkg.tar.zst
 ```
 
-## Como executar (sem Node.js)
+*(Para desinstalar depois: `sudo pacman -R gamelife-rpg` — seus dados salvos continuam intactos.)*
 
-Na raiz da pasta `gamelife-rpg-tauri`, rode:
+### Debian / Ubuntu / Linux Mint / Pop!_OS (`.deb`)
+Baixe o arquivo `gamelife-rpg-tauri_*_amd64.deb` e instale com o `apt`:
 
 ```bash
+sudo apt install ./gamelife-rpg-tauri_*_amd64.deb
+```
+
+### Qualquer Linux (`.AppImage` portátil)
+Baixe o `.AppImage`, dê permissão de execução e abra:
+
+```bash
+chmod +x "Gamelife RPG_"*.AppImage
+./"Gamelife RPG_"*.AppImage
+```
+
+---
+
+## Compilar do código-fonte
+
+No Arch/CachyOS:
+```bash
+sudo pacman -S rust webkit2gtk-4.1
 cargo run --release
 ```
 
-## Como instalar no menu do CachyOS / KDE Plasma
-
+No Debian/Ubuntu:
 ```bash
-chmod +x linux/install-linux.sh
-./linux/install-linux.sh
+sudo apt install libwebkit2gtk-4.1-dev libssl-dev librsvg2-dev build-essential
+cargo run --release
 ```
 
-## Como conectar o Google Agenda (lembretes de tarefas no celular)
+## Como conectar o Google Agenda (lembretes no celular)
 
-Na primeira vez, você cria um cliente OAuth pessoal gratuito (leva ~5 minutos):
-
-1. Acesse [console.cloud.google.com](https://console.cloud.google.com/) e crie um projeto novo (ex.: `Gamelife RPG`).
-2. Em **APIs e serviços → Biblioteca**, pesquise por **Google Calendar API** e clique em **Ativar**.
-3. Em **Google Auth Platform → Público-alvo (ou Tela de permissão OAuth)**, escolha **Externo**, informe seu e-mail e adicione o seu próprio e-mail em **Usuários de teste**.
-4. Em **Credenciais → Criar credenciais → ID do cliente OAuth**, escolha **App para computador (Desktop app)** e clique em **Criar**.
-5. Copie o **Client ID** e o **Client Secret**, abra o **Gamelife RPG → Cofre & Dados → Google Agenda**, cole as credenciais e clique em **Conectar Google Agenda**.
-
-Pronto! Todas as suas tarefas abertas que tenham **data e horário** passam a aparecer na sua Google Agenda com lembrete nativo no celular (mesmo com o PC desligado). Ao concluir ou apagar uma tarefa, o evento de lembrete é removido automaticamente.
+1. Acesse [console.cloud.google.com](https://console.cloud.google.com/) e ative a **Google Calendar API**.
+2. Em **Google Auth Platform → Credenciais**, crie um **ID do cliente OAuth** do tipo **App para computador (Desktop app)**.
+3. No **Gamelife RPG → Cofre & Dados → Google Agenda**, cole o **Client ID** e o **Client Secret** e clique em **Conectar Google Agenda**.
 
 ## Onde ficam salvos os seus dados
 
 - **Campanha:** `~/.local/share/gamelife-rpg-tauri/state.json`
-- **Credenciais/tokens Google Agenda:** `~/.local/share/gamelife-rpg-tauri/gcal_config.json` (mantido separado para nunca vazar em backups `.json` exportados)
+- **Configuração/tokens Google Agenda:** `~/.local/share/gamelife-rpg-tauri/gcal_config.json`

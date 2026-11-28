@@ -1,65 +1,124 @@
-name: Build & Publish Release
+name: Build & Publish Linux Releases (Arch + Debian)
 
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    name: Build ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            artifact: gamelife-rpg-linux-x86_64.tar.gz
-            bin: gamelife-rpg-tauri
-          - os: windows-latest
-            artifact: gamelife-rpg-windows-x86_64.zip
-            bin: gamelife-rpg-tauri.exe
-          - os: macos-latest
-            artifact: gamelife-rpg-macos-universal.tar.gz
-            bin: gamelife-rpg-tauri
-
+  build-debian:
+    name: Debian / Ubuntu (.deb & .AppImage)
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Linux dependencies
-        if: matrix.os == 'ubuntu-latest'
+      - name: Install Tauri Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libssl-dev \
+            librsvg2-dev \
+            libayatana-appindicator3-dev \
+            patchelf \
+            build-essential \
+            curl \
+            wget \
+            file \
+            xdg-utils
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Build release
-        run: cargo build --release
+      - name: Install Tauri CLI v2
+        run: cargo install tauri-cli --version "^2" --locked
 
-      - name: Package Linux / macOS
-        if: matrix.os != 'windows-latest'
-        run: |
-          mkdir -p dist-pkg/gamelife-rpg/icons dist-pkg/gamelife-rpg/linux
-          cp target/release/${{ matrix.bin }} dist-pkg/gamelife-rpg/
-          cp src-tauri/icons/icon.png dist-pkg/gamelife-rpg/icons/
-          cp linux/install-linux.sh dist-pkg/gamelife-rpg/linux/
-          tar -czf ${{ matrix.artifact }} -C dist-pkg gamelife-rpg
+      - name: Build .deb and .AppImage
+        working-directory: src-tauri
+        run: cargo tauri build --bundles deb,appimage
 
-      - name: Package Windows
-        if: matrix.os == 'windows-latest'
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist-pkg/gamelife-rpg/icons
-          Copy-Item target/release/${{ matrix.bin }} dist-pkg/gamelife-rpg/
-          Copy-Item src-tauri/icons/icon.png dist-pkg/gamelife-rpg/icons/
-          Compress-Archive -Path dist-pkg/gamelife-rpg -DestinationPath ${{ matrix.artifact }}
-
-      - name: Upload Release Asset
+      - name: Upload Debian & AppImage to Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ matrix.artifact }}
+          files: |
+            target/release/bundle/deb/*.deb
+            target/release/bundle/appimage/*.AppImage
+
+  build-arch:
+    name: Arch Linux / CachyOS (.pkg.tar.zst)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - name: Install Arch build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel \
+            git \
+            rust \
+            webkit2gtk-4.1 \
+            gtk3 \
+            librsvg \
+            libayatana-appindicator
+
+      - uses: actions/checkout@v4
+
+      - name: Build native Arch package (.pkg.tar.zst)
+        run: |
+          useradd -m builder
+          mkdir -p /tmp/build
+          cp -r . /tmp/build/src
+          chown -R builder:builder /tmp/build
+
+          su - builder -c "cd /tmp/build/src && cargo build --release"
+
+          PKGVER=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          mkdir -p /tmp/build/pkg
+          cp /tmp/build/src/target/release/gamelife-rpg-tauri /tmp/build/pkg/
+          cp /tmp/build/src/src-tauri/icons/icon.png /tmp/build/pkg/
+          cat > /tmp/build/pkg/PKGBUILD << EOF
+          pkgname=gamelife-rpg
+          pkgver=${PKGVER}
+          pkgrel=1
+          pkgdesc="Gamelife RPG — Painel-mestre da vida em campanha em Rust + Tauri"
+          arch=('x86_64')
+          url="https://github.com/Biwb21/gamelife-rpg"
+          license=('GPL-3.0-or-later')
+          depends=('webkit2gtk-4.1' 'gtk3')
+          options=('!debug' '!strip')
+
+          package() {
+            install -Dm755 "\$startdir/gamelife-rpg-tauri" "\$pkgdir/usr/bin/gamelife-rpg"
+            install -Dm644 "\$startdir/icon.png" "\$pkgdir/usr/share/icons/hicolor/256x256/apps/gamelife-rpg.png"
+            install -dm755 "\$pkgdir/usr/share/applications"
+            cat > "\$pkgdir/usr/share/applications/gamelife-rpg.desktop" << 'DESKTOP'
+          [Desktop Entry]
+          Name=Gamelife RPG
+          Comment=Painel-mestre da vida em campanha em Rust + Tauri
+          Exec=/usr/bin/gamelife-rpg
+          Icon=/usr/share/icons/hicolor/256x256/apps/gamelife-rpg.png
+          Terminal=false
+          Type=Application
+          Categories=Utility;Office;
+          StartupWMClass=gamelife-rpg-tauri
+          DESKTOP
+          }
+          EOF
+          sed -i 's/^          //' /tmp/build/pkg/PKGBUILD
+          chown -R builder:builder /tmp/build/pkg
+
+          su - builder -c "cd /tmp/build/pkg && makepkg -f --noconfirm"
+          mkdir -p dist-arch
+          cp /tmp/build/pkg/*.pkg.tar.zst dist-arch/
+          ls -lh dist-arch/
+
+      - name: Upload Arch package to Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-arch/*.pkg.tar.zst
