@@ -1,6 +1,6 @@
 [package]
 name = "gamelife-rpg-tauri"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 description = "Gamelife RPG (Rust + Tauri v2) — Painel-mestre da vida em campanha com persistência local em disco e integração com Google Agenda."
 license = "GPL-3.0-or-later"

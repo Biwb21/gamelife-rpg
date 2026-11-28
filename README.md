@@ -56,3 +56,11 @@ cargo run --release
 
 - **Campanha:** `~/.local/share/gamelife-rpg-tauri/state.json`
 - **Configuração/tokens Google Agenda:** `~/.local/share/gamelife-rpg-tauri/gcal_config.json`
+
+### Dica para computadores mais antigos (Debian / Ubuntu)
+- Prefira instalar o pacote **`.deb`** em vez do `.AppImage` (usa o WebKitGTK e os drivers gráficos nativos do sistema).
+- No app, clique no ícone **⚡ (Modo Leve)** no rodapé da barra lateral para desativar animações e economizar CPU/GPU.
+- Se o `.AppImage` ainda parecer lento na GPU, rode via terminal:
+  ```bash
+  WEBKIT_DISABLE_DMABUF_RENDERER=1 ./Gamelife-RPG_*.AppImage
+  ```
